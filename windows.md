@@ -2,6 +2,8 @@ windows
 
 - `Windows`+`X` then hit `A`
 - `cmd`
-   - `julia -e "add Images"`
+   - `julia`
+   - `]`
+     - `(v1.1) pkg> add Images`
  
 

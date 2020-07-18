@@ -12,6 +12,11 @@ using Base: @kwdef
     buf_size::Int = 32
 end
 
+@kwdef mutable struct Button
+    title = "Button"
+    callback = nothing
+end
+
 macro cstatic_var(exprs...)
     global_sym = gensym(:cstatic_var)
     expr = exprs[1]
@@ -40,6 +45,10 @@ function imgui_control_item(ctx, item::InputText)
     end
 end
 
+function imgui_control_item(ctx, item::Button)
+    CImGui.Button(item.title) && item.callback !== nothing && @async item.callback()
+end
+
 error_callback(err::GLFW.GLFWError) = @error "GLFW ERROR: code $(err.code) msg: $(err.description)"
 
 exit_on_esc() = true
@@ -49,7 +58,7 @@ function custom_key_callback(window::GLFW.Window, key, scancode, action, mods)
     GLFWBackend.ImGui_ImplGlfw_KeyCallback(window, key, scancode, action, mods)
 end
 
-function runloop(window, ctx, glsl_version, push_window, app, closenotify::Condition)
+function runloop(window, ctx, glsl_version, push_window, app)
     GLFWBackend.ImGui_ImplGlfw_InitForOpenGL(window, true)
     OpenGLBackend.ImGui_ImplOpenGL3_Init(glsl_version)
     GLFW.SetKeyCallback(window, custom_key_callback)
@@ -81,7 +90,7 @@ function runloop(window, ctx, glsl_version, push_window, app, closenotify::Condi
         CImGui.DestroyContext(ctx)
         GLFW.HideWindow(window)
         GLFW.DestroyWindow(window)
-        notify(closenotify)
+        notify(app.closenotify)
     end
 end # function runloop()
 
@@ -135,7 +144,7 @@ struct App
         window, ctx, glsl_version = create_window(app.config)
         custom_fonts(app)
         push_window(ctx, app) = setup_app(ctx, app)
-        @async runloop(window, ctx, glsl_version, push_window, app, closenotify)
+        @async runloop(window, ctx, glsl_version, push_window, app)
         app
     end
 end
@@ -158,9 +167,9 @@ function custom_fonts(app::App)
 end
 
 input1 = InputText(label="제목", buf="buf")
-window1 = Window(items = [input1])
+button1 = Button(title = "버튼", callback = () -> println("buf: ", input1.buf))
+window1 = Window(items = [input1, button1])
 app = App(windows = [window1])
 
 Base.JLOptions().isinteractive==0 && wait(app.closenotify)
-
 ```
